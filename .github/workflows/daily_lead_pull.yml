@@ -1,0 +1,36 @@
+name: Daily Lead Pull
+
+on:
+  schedule:
+    # Runs every day at 08:00 AM Bangkok time (ICT = UTC+7 → 01:00 UTC)
+    - cron: "0 1 * * *"
+  workflow_dispatch: # Allow manual trigger from GitHub UI
+
+jobs:
+  pull-leads:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Write Service Account key file
+        run: echo '${{ secrets.GOOGLE_SA_JSON }}' > service_account.json
+
+      - name: Run lead extraction pipeline
+        env:
+          IMAP_SERVER: ${{ secrets.IMAP_SERVER }}
+          IMAP_PORT: ${{ secrets.IMAP_PORT }}
+          EMAIL_ADDRESS: ${{ secrets.EMAIL_ADDRESS }}
+          EMAIL_PASSWORD: ${{ secrets.EMAIL_PASSWORD }}
+          GOOGLE_SHEET_NAME: ${{ secrets.GOOGLE_SHEET_NAME }}
+          GOOGLE_SERVICE_ACCOUNT_FILE: service_account.json
+        run: python main.py
